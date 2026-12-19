@@ -80,6 +80,44 @@ Frontend: `src/api/projects.ts`
 `DELETE /api/projekty/{projektId}` usuwa projekt razem z zadaniami. Odpowiedź `200` bez body.
 Front pokazuje wszystkie akcje każdej roli, więc uprawnienia sprawdza backend (np. `403` przy próbie usunięcia przez studenta).
 
+## Czat projektu
+
+Frontend: `src/api/chat.ts`, `src/pages/_authenticated/projects/$projectId/components/ProjectChat/`
+
+Czat jest osobny dla każdego projektu. Widzą go i piszą w nim tylko użytkownicy przypisani do projektu
+(`Project.members`). Inni dostają `403`, a front pokazuje wtedy informację zamiast czatu.
+
+| Endpoint                                       | Body          | Odpowiedź                                      |
+| ---------------------------------------------- | ------------- | ---------------------------------------------- |
+| `GET /api/projects/{projectId}/chat/messages`  | —             | strona, `content: ChatMessage[]` od najnowszej |
+| `POST /api/projects/{projectId}/chat/messages` | `{ content }` | `201`, `ChatMessage`                           |
+
+```json
+{
+  "id": 1,
+  "projectId": 1,
+  "content": "Zbiór danych gotowy",
+  "sender": {
+    "id": 2,
+    "username": "anna",
+    "email": "anna@example.com",
+    "role": "STUDENT"
+  },
+  "createdAt": "2026-12-19T11:00:00Z"
+}
+```
+
+`content`: 1–4000 znaków. Nadawcą jest zalogowany użytkownik z tokena.
+
+### WebSocket (STOMP)
+
+- Endpoint: `VITE_WS_URL` (domyślnie `ws://localhost:8080/ws`), czysty WebSocket bez SockJS.
+- Ramka `CONNECT` musi mieć nagłówek `Authorization: Bearer <accessToken>`, inaczej serwer odpowiada `ERROR`.
+- Subskrypcja `/topic/projects/{projectId}/chat` — tylko dla członków projektu, inaczej `ERROR` i rozłączenie.
+- Każda nowa wiadomość (wysłana przez REST albo przez `SEND /app/projects/{projectId}/chat` z `{ content }`)
+  trafia na ten topic jako `ChatMessage`. Front po jej odebraniu odświeża listę wiadomości.
+- W trybie mocków (`VITE_API_MOCKING=true`) front nie łączy się z WebSocketem.
+
 ## CORS
 
 Frontend w dev działa na `http://localhost:3000` (nie 4200 jak w instrukcji),
