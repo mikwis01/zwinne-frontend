@@ -16,6 +16,7 @@ import { cn } from '@/utils/cn'
 import { formatDate, formatTime } from '@/utils/format-date'
 import { getErrorMessage } from '@/utils/get-error-message'
 import { toast } from '@/utils/toast'
+import { ProjectChat } from './components/ProjectChat'
 
 const formatFileSize = (bytes: number) => {
   if (bytes < 1024) return `${bytes} B`
@@ -77,8 +78,8 @@ const ProjectDetailsPage = () => {
   const createdLabel = `${formatDate(project.dataczasUtworzenia.slice(0, 10))} (${formatTime(project.dataczasUtworzenia)})`
 
   return (
-    <div className="flex flex-1 flex-col">
-      <div className="flex flex-1 flex-col overflow-hidden rounded-2xl border border-base-300 bg-base-100">
+    <div className="flex flex-1 flex-col gap-6 xl:flex-row">
+      <div className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border border-base-300 bg-base-100">
         <div className="flex items-center justify-between border-b border-base-300 bg-base-200/70 px-6 py-4">
           <div className="flex items-center gap-3">
             <Link
@@ -296,6 +297,8 @@ const ProjectDetailsPage = () => {
           </div>
         </form>
       </div>
+
+      <ProjectChat projectId={numericId} />
     </div>
   )
 }

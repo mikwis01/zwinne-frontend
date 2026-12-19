@@ -1,3 +1,4 @@
+import type { ChatMessage, ChatSender } from '@/api/chat'
 import type { Project } from '@/api/projects'
 import type { Role } from '@/types/auth'
 import { DEMO_ACCOUNTS, DEMO_PASSWORD } from './demo-accounts'
@@ -176,4 +177,98 @@ export const saveProjects = () => {
   try {
     localStorage.setItem(PROJECTS_STORAGE_KEY, JSON.stringify(projects))
   } catch {}
+}
+
+const MEMBERS_STORAGE_KEY = 'mock.projectMembers'
+const CHAT_STORAGE_KEY = 'mock.chat'
+
+const SEED_MEMBERS: Record<number, string[]> = {
+  1: [DEMO_ACCOUNTS.student, DEMO_ACCOUNTS.prowadzacy],
+  2: [DEMO_ACCOUNTS.student],
+  3: [DEMO_ACCOUNTS.student, DEMO_ACCOUNTS.prowadzacy],
+  4: [DEMO_ACCOUNTS.prowadzacy]
+}
+
+const loadJson = <T>(key: string, fallback: T): T => {
+  try {
+    const raw = localStorage.getItem(key)
+    return raw ? (JSON.parse(raw) as T) : fallback
+  } catch {
+    return fallback
+  }
+}
+
+const saveJson = (key: string, value: unknown) => {
+  try {
+    localStorage.setItem(key, JSON.stringify(value))
+  } catch {}
+}
+
+const projectMembers = loadJson<Record<number, string[]>>(
+  MEMBERS_STORAGE_KEY,
+  SEED_MEMBERS
+)
+
+export const isProjectMember = (projektId: number, email: string) =>
+  (projectMembers[projektId] ?? []).some(
+    member => member.toLowerCase() === email.toLowerCase()
+  )
+
+export const addProjectMember = (projektId: number, email: string) => {
+  if (isProjectMember(projektId, email)) return
+  projectMembers[projektId] = [...(projectMembers[projektId] ?? []), email]
+  saveJson(MEMBERS_STORAGE_KEY, projectMembers)
+}
+
+const toChatSender = (user: MockUser): ChatSender => ({
+  id: user.studentId,
+  username: `${user.imie} ${user.nazwisko}`,
+  email: user.email,
+  role: user.roles[0] ?? 'STUDENT'
+})
+
+const [seedStudent, seedProwadzacy] = SEED_USERS
+
+const SEED_CHAT: ChatMessage[] =
+  seedStudent && seedProwadzacy
+    ? [
+        {
+          id: 1,
+          projectId: 1,
+          content: 'Dzień dobry, jak idą prace nad modelem?',
+          sender: toChatSender(seedProwadzacy),
+          createdAt: new Date(now - 2 * 60 * 60 * 1000).toISOString()
+        },
+        {
+          id: 2,
+          projectId: 1,
+          content: 'Zbiór danych gotowy, zaczynamy trening sieci.',
+          sender: toChatSender(seedStudent),
+          createdAt: new Date(now - 60 * 60 * 1000).toISOString()
+        }
+      ]
+    : []
+
+const chatMessages = loadJson<ChatMessage[]>(CHAT_STORAGE_KEY, SEED_CHAT)
+
+export const findChatMessages = (projectId: number) =>
+  chatMessages
+    .filter(message => message.projectId === projectId)
+    .toSorted((a, b) => b.createdAt.localeCompare(a.createdAt))
+
+export const addChatMessage = (
+  projectId: number,
+  sender: MockUser,
+  content: string
+) => {
+  const message: ChatMessage = {
+    id: Math.max(0, ...chatMessages.map(({ id }) => id)) + 1,
+    projectId,
+    content,
+    sender: toChatSender(sender),
+    createdAt: new Date().toISOString()
+  }
+  chatMessages.push(message)
+  saveJson(CHAT_STORAGE_KEY, chatMessages)
+  return message
 }

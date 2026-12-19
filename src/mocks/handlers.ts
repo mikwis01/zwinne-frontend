@@ -1,14 +1,19 @@
 import { delay, http, HttpResponse } from 'msw'
 import type { Credentials, StudentRegistration } from '@/api/auth'
+import type { ChatMessage } from '@/api/chat'
 import type { Project } from '@/api/projects'
 import type { PagedModel } from '@/types/api'
 import { config } from '@/consts/config'
 import { parseRoles } from '@/utils/auth/roles'
 import type { Tokens } from '@/types/auth'
 import {
+  addChatMessage,
+  addProjectMember,
   addUser,
+  findChatMessages,
   findUserByEmail,
   findUserByNrIndeksu,
+  isProjectMember,
   projects,
   saveProjects
 } from './db'
@@ -23,6 +28,29 @@ const getAccessPayload = (request: Request) => {
   const header = request.headers.get('Authorization') ?? ''
   const token = header.startsWith('Bearer ') ? header.slice(7) : null
   return token ? verifyMockToken(token, 'access') : null
+}
+
+const authorizeChat = (request: Request, projectIdParam: unknown) => {
+  const email = getAccessPayload(request)?.sub
+  const user = email ? findUserByEmail(email) : undefined
+  if (!user) {
+    return { error: errorResponse(401, 'Brak autoryzacji') }
+  }
+
+  const projectId = Number(projectIdParam)
+  if (!projects.some(project => project.projektId === projectId)) {
+    return { error: errorResponse(404, 'Projekt nie istnieje') }
+  }
+  if (!isProjectMember(projectId, user.email)) {
+    return {
+      error: errorResponse(
+        403,
+        'Czat jest dostępny tylko dla członków projektu'
+      )
+    }
+  }
+
+  return { user, projectId }
 }
 
 export const handlers = [
@@ -136,6 +164,7 @@ export const handlers = [
 
     projects.unshift(newProject)
     saveProjects()
+    if (payload.sub) addProjectMember(newProject.projektId, payload.sub)
     return HttpResponse.json<Project>(newProject, { status: 201 })
   }),
 
@@ -189,5 +218,47 @@ export const handlers = [
     projects.splice(index, 1)
     saveProjects()
     return new HttpResponse(null, { status: 200 })
-  })
+  }),
+
+  http.get(
+    api('/projects/:projectId/chat/messages'),
+    async ({ request, params }) => {
+      await delay()
+      const auth = authorizeChat(request, params.projectId)
+      if (auth.error) return auth.error
+
+      const size = Number(new URL(request.url).searchParams.get('size') ?? 50)
+      const messages = findChatMessages(auth.projectId)
+
+      return HttpResponse.json<PagedModel<ChatMessage>>({
+        content: messages.slice(0, size),
+        page: {
+          size,
+          number: 0,
+          totalElements: messages.length,
+          totalPages: Math.ceil(messages.length / size)
+        }
+      })
+    }
+  ),
+
+  http.post(
+    api('/projects/:projectId/chat/messages'),
+    async ({ request, params }) => {
+      await delay()
+      const auth = authorizeChat(request, params.projectId)
+      if (auth.error) return auth.error
+
+      const { content } = (await request.json()) as { content?: string }
+      const trimmed = content?.trim() ?? ''
+      if (!trimmed || trimmed.length > 4000) {
+        return errorResponse(400, 'Wiadomość musi mieć od 1 do 4000 znaków')
+      }
+
+      return HttpResponse.json<ChatMessage>(
+        addChatMessage(auth.projectId, auth.user, trimmed),
+        { status: 201 }
+      )
+    }
+  )
 ]
