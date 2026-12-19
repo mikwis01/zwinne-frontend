@@ -48,28 +48,6 @@ export const AppNavbar = ({ user }: AppNavbarProps) => {
             <span>Nowy projekt</span>
           </Link>
 
-          <button
-            type="button"
-            title="Czat"
-            aria-label="Czat"
-            className="btn btn-circle border border-primary/15 bg-base-100 text-primary hover:border-primary hover:bg-primary hover:text-primary-content"
-          >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              className="size-5"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth="2"
-                d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"
-              />
-            </svg>
-          </button>
-
           <div className="flex items-center justify-between gap-3 rounded-xl border border-primary/15 bg-base-100 px-3 py-1.5">
             <div className="flex min-w-0 items-center gap-3">
               <span className="grid size-9 shrink-0 place-items-center rounded-full bg-primary text-xs font-bold text-primary-content uppercase">

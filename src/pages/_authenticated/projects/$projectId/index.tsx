@@ -78,7 +78,7 @@ const ProjectDetailsPage = () => {
   const createdLabel = `${formatDate(project.dataczasUtworzenia.slice(0, 10))} (${formatTime(project.dataczasUtworzenia)})`
 
   return (
-    <div className="flex flex-1 flex-col gap-6 xl:flex-row">
+    <div className="flex flex-1 flex-col gap-6 lg:flex-row">
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border border-base-300 bg-base-100">
         <div className="flex items-center justify-between border-b border-base-300 bg-base-200/70 px-6 py-4">
           <div className="flex items-center gap-3">
