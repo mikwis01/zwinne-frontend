@@ -67,7 +67,7 @@ export const ProjectChat = ({ projectId }: ProjectChatProps) => {
   })
 
   return (
-    <aside className="flex h-[36rem] w-full shrink-0 flex-col overflow-hidden rounded-2xl border border-base-300 bg-base-100 xl:h-auto xl:w-96">
+    <aside className="flex h-[36rem] w-full shrink-0 flex-col overflow-hidden rounded-2xl border border-base-300 bg-base-100 lg:sticky lg:top-6 lg:h-[calc(100vh-8rem)] lg:w-80 xl:w-96">
       <div className="flex items-center justify-between border-b border-base-300 bg-base-200/70 px-5 py-4">
         <h2 className="text-sm font-bold tracking-wider text-base-content/70 uppercase">
           Czat projektu
